@@ -320,7 +320,28 @@ jobs:
           esac
           # An image of one target compiles for it with no --config option.
           case $T in dos|amiga|atari|cdi|sco) cfg=$T ;; *) cfg= ;; esac
+          # The image links to the repository of its SDK, so that the
+          # package page on GitHub shows the README of that SDK.
+          case $T in
+          all) repo=toolchain desc="all of the targets" ;;
+          dos) repo=dos-sdk desc="MS-DOS" ;;
+          win16) repo=win16-sdk desc="16-bit Windows" ;;
+          win32) repo=win32-sdk desc="32-bit and 64-bit Windows" ;;
+          amiga) repo=amiga-sdk desc="AmigaOS" ;;
+          atari) repo=atari-sdk desc="Atari TOS" ;;
+          cdi) repo=cdi-sdk desc="Philips CD-i" ;;
+          irix) repo=unix-sdk desc="IRIX" ;;
+          solaris) repo=unix-sdk desc="Solaris" ;;
+          bsd) repo=unix-sdk desc="FreeBSD and NetBSD" ;;
+          sco) repo=sco-sdk desc="SCO UNIX" ;;
+          aix) repo=aix-sdk desc="AIX" ;;
+          macos) repo=mac-sdk desc="the classic Mac OS" ;;
+          macosx) repo=macosx-sdk desc="Mac OS X and macOS" ;;
+          *) echo "::error::no repository for the $T image"; exit 1 ;;
+          esac
           docker build --build-arg TAG="$TAG" --build-arg TARGETS="$T" --build-arg CONFIG="$cfg" \
+            --build-arg SOURCE="https://github.com/$owner/$repo" \
+            --build-arg DESCRIPTION="The clang-retro compiler with the sysroots for $desc" \
             $tags -f packaging/docker/Dockerfile packaging
           printf '#include <stdio.h>\nint main(void) { puts("hello"); return 0; }\n' > hello.c
           if [ -n "$cfg" ]; then
