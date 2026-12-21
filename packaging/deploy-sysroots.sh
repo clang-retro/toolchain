@@ -69,8 +69,11 @@ upload() {
       case $name in clang-retro-sysroot-*) ;; *) continue ;; esac
       [ -e "$files/$name" ] || { echo "Deleting $1 $name" >&2; run_gh api -X DELETE "repos/$r/releases/assets/$id"; }
     done
+    # Moving the tag can fail when the token cannot change workflow files
+    # and the new commit changes them. The files are correct, so only warn.
     if [ -n "$sha" ]; then
-      run_gh api -X PATCH "repos/$r/git/refs/tags/nightly" -f sha="$sha" -F force=true >/dev/null
+      run_gh api -X PATCH "repos/$r/git/refs/tags/nightly" -f sha="$sha" -F force=true >/dev/null ||
+        echo "::warning::Could not move the nightly tag of $r to $sha"
     fi
     run_gh release edit nightly -R "$r" --prerelease --title "Nightly sysroots $(date -u +%Y-%m-%d)" --notes-file "$notes"
   elif [ "$tag" = nightly ]; then
