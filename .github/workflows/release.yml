@@ -123,6 +123,7 @@ jobs:
       picolibc_ref: ${{ inputs.picolibc_ref || 'main' }}
       jwlink_ref: ${{ inputs.jwlink_ref || 'master' }}
       windows: true
+      release: true
 
   publish:
     name: Publish ${{ needs.check.outputs.tag }}
@@ -147,17 +148,29 @@ jobs:
           pattern: sysroots-*
           path: sysroots
           merge-multiple: true
+      # Most sysroots are smaller than one block of xz -9 (192 MB), so
+      # xz -T0 uses one core for each. The sysroots are packed in
+      # parallel instead, one for each core.
       - name: Sysroot archives
         run: |
           names=
           for t in sysroots/sysroot-*.tar; do
             n=${t#sysroots/sysroot-}; n=${n%.tar}
             names="$names $n"
-            mkdir -p "x/$n" && tar -C "x/$n" --strip-components=1 -xf "$t"
-            tar -C x -cf - "$n" | xz -T0 -9 > "dist/clang-retro-sysroot-$n.tar.xz"
-            rm -rf "x/$n" "$t"
           done
           echo "$names" > sysroot-names
+          # pack NAME: the sysroot-NAME.tar artifact as clang-retro-sysroot-NAME.tar.xz
+          pack() {
+            set -eo pipefail
+            mkdir -p "x/$1" && tar -C "x/$1" --strip-components=1 -xf "sysroots/sysroot-$1.tar"
+            tar -C x -cf - "$1" | xz -T1 -9 > "dist/clang-retro-sysroot-$1.tar.xz"
+            rm -rf "x/$1" "sysroots/sysroot-$1.tar"
+          }
+          export -f pack
+          printf '%s\n' $names | xargs -P "$(nproc)" -I{} bash -c 'pack "$1"' _ {}
+          for n in $names; do
+            test -s "dist/clang-retro-sysroot-$n.tar.xz" || { echo "::error::$n was not packed"; exit 1; }
+          done
           ls -l dist
       # The Linux package without its sysroots, for packaging/install.sh,
       # which adds only the sysroots that the user names.

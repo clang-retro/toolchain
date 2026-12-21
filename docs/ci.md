@@ -100,6 +100,12 @@ is built once per host and kept in the Actions cache, and ccache makes a new com
 Windows build that does not fit in one job stops in time to save its
 ccache, so running the workflow again finishes it.
 
+Only a release (`release.yml`) packs the archives with maximum
+compression and makes the `.7z` and the SDK archives. Other runs pack
+quickly, because only the smoke test reads their archives. To test the
+release packing without a release, run the Toolchain workflow by hand
+with "release" set.
+
 The scripts also work outside CI, one step each:
 
 ```sh

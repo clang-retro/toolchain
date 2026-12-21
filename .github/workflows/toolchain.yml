@@ -71,6 +71,10 @@ on:
         description: Build the Windows-hosted package too
         type: boolean
         default: true
+      release:
+        description: Pack the archives as for a release (smallest, with the .7z and the SDK archives)
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       llvm_ref:
@@ -126,6 +130,13 @@ on:
       windows:
         type: boolean
         default: true
+      release:
+        description: >
+          Pack the archives with maximum compression and make the .7z and the
+          SDK archives, for a release. Other runs pack quickly, because only
+          the smoke test reads their archives.
+        type: boolean
+        default: false
     outputs:
       sources:
         description: The source commits, as one line for release notes
@@ -868,8 +879,10 @@ jobs:
             --wine wine-specs/dlls --mingw-sysroot "$pkg/sysroots/win9x-msvcrt"
       # The redistributable Win16 and Win32 SDK archives, made from the
       # Linux package by each SDK's tools/make-dist.sh.
+      # Only a release publishes them. A run for a win16-sdk or win32-sdk
+      # commit makes them too, to test that commit's tools/make-dist.sh.
       - name: SDK archives
-        if: matrix.host == 'linux'
+        if: matrix.host == 'linux' && (inputs.release || (inputs.win16_sdk_ref || 'main') != 'main' || (inputs.win32_sdk_ref || 'main') != 'main')
         run: |
           mkdir -p sdk-dist
           for s in win16-sdk win32-sdk; do
@@ -886,16 +899,29 @@ jobs:
           name: clang-retro-sdks
           path: sdk-dist/*
           compression-level: 0
+      # Times for the 2.7 GB Linux package on a 4-core runner:
+      #   tar.xz: xz -9 375 s (233 MB), xz -3 55 s (333 MB)
+      #   .zip:   zip -9 333 s (821 MB); 7-Zip, 4 threads: level 5 91 s
+      #           (806 MB), level 1 17 s (854 MB)
+      #   .7z:    level 9 499 s (390 MB)
+      # 7-Zip writes the .zip on all cores, smaller and faster than zip -9.
+      # A release gets the smallest archives; other runs get fast ones and
+      # no .7z, which only a release publishes.
       - name: Archive
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
           name=clang-retro-${{ matrix.host }}-x86_64
+          if [ "$RELEASE" = true ]; then xz=-9 zip=-mx=5; else xz=-3 zip=-mx=1; fi
           cd dist
           if [ ${{ matrix.host }} = linux ]; then
-            tar -cf - "$name" | xz -T0 -9 > "$name.tar.xz"
+            tar -cf - "$name" | xz -T0 "$xz" > "$name.tar.xz"
           else
-            sh "$GITHUB_WORKSPACE/hub/.github/scripts/apt-install.sh" p7zip-full zip >/dev/null
-            zip -qr -9 "$name.zip" "$name"
-            7z a -bd -mx=9 "$name.7z" "$name" >/dev/null
+            sh "$GITHUB_WORKSPACE/hub/.github/scripts/apt-install.sh" p7zip-full >/dev/null
+            7z a -tzip -bd "$zip" -mmt=on "$name.zip" "$name" >/dev/null
+            if [ "$RELEASE" = true ]; then
+              7z a -bd -mx=9 "$name.7z" "$name" >/dev/null
+            fi
           fi
           rm -rf "$name"
           ls -l
