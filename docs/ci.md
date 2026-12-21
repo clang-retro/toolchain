@@ -20,7 +20,13 @@ runs it:
   [Sysroot releases](#sysroot-releases).
   Then the `docker` job makes one image for each target of
   `packaging/install.sh` and pushes it to `ghcr.io/clang-retro/TARGET`
-  (refer to [Installing](install.md)).
+  (refer to [Installing](install.md)). The
+  `org.opencontainers.image.source` label of each image names the
+  repository of its SDK (for example `amiga-sdk` for the `amiga` image).
+  Thus the package page on GitHub shows the README of that SDK. The
+  `toolchain` image (all of the targets) names this repository. The
+  toolchain repository needs the Admin role in the Actions access of each
+  package.
 
 ## Sysroot releases
 

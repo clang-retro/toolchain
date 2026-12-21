@@ -33,6 +33,10 @@ ENV CLANG_RETRO=/opt/clang-retro PATH=/opt/clang-retro/bin:$PATH
 WORKDIR /src
 ENTRYPOINT ["clang-retro-entry"]
 CMD ["clang", "--version"]
-LABEL org.opencontainers.image.source=https://github.com/clang-retro/toolchain \
-      org.opencontainers.image.description="clang-retro compiler and sysroots" \
+# The repository that the GitHub package page links to, and whose README it
+# shows. The release workflow gives the repository of the SDK of the image.
+ARG SOURCE=https://github.com/clang-retro/toolchain
+ARG DESCRIPTION="The clang-retro compiler and sysroots"
+LABEL org.opencontainers.image.source="$SOURCE" \
+      org.opencontainers.image.description="$DESCRIPTION" \
       org.opencontainers.image.licenses="Apache-2.0 WITH LLVM-exception"
