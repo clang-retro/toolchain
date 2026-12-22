@@ -48,11 +48,15 @@
 #                                   built against it. No closed-source file
 #                                   from Apple is in it.
 #                   macos11         macOS 11 and later, x86_64 and arm64:
-#                                   the clean-room SDK that macosx-sdk's
-#                                   tools/make-macos11.py makes from its
-#                                   10.5 and 10.8 sysroots (MacOSX11.sdk: headers,
-#                                   libc++ headers and .tbd stubs), and the
+#                                   the clean-room SDK of the newest macOS
+#                                   release (MACOS_SDK_RELEASE, default 27)
+#                                   that macosx-sdk's tools/make-macos11.py
+#                                   makes (MacOSX.sdk: headers, libc++
+#                                   headers and .tbd stubs), and the
 #                                   builtins (lib/darwin, x86_64 and arm64).
+#                                   As with Apple's SDK, the oldest release
+#                                   that a program supports is
+#                                   -mmacos-version-min (default 11.0).
 #                                   Use it with macos11*.cfg, or with clang
 #                                   18 or later and ld64.lld.
 #                                   No closed-source file from Apple is in
@@ -224,21 +228,23 @@ macosx10.0)
   cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
   ;;
 macos11)
-  # The 10.5 and 10.8 sysroots of macosx-sdk, then the macOS 11 sysroot
-  # that make-macos11.py makes from their headers. From 10.8 it takes
-  # the frameworks of 10.6 to 10.8 (AVFoundation and others). The script
-  # gets the libc++ headers of LLVM 18.1.8 with git.
+  # The 10.5 and 10.8 sysroots of macosx-sdk, then the SDK of the newest
+  # macOS release that make-macos11.py makes from their headers. Like
+  # Xcode, the toolchain has only the newest SDK: -mmacos-version-min
+  # sets the oldest release that a program supports, and clang warns
+  # about each call that is newer and not in an @available check. The
+  # script gets the libc++ headers of LLVM 18.1.8 with git.
   : "${MACOSX_SDK:?set MACOSX_SDK}"
   OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.5 10.8
-  python3 "$MACOSX_SDK/tools/make-macos11.py" "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX11.sdk" \
-    "$WORK/macosx-sdk/macosx10.8"
+  python3 "$MACOSX_SDK/tools/make-macos11.py" --release "${MACOS_SDK_RELEASE:-27}" \
+    "$WORK/macosx-sdk/macosx10.5" "$SYSROOT/MacOSX.sdk" "$WORK/macosx-sdk/macosx10.8"
   # make-macos11.py copies only the files with a dot in the name. The
   # licenses go with the sysroot, LICENSE also.
-  cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX11.sdk/usr/share/licenses/"
+  cp -R "$WORK/macosx-sdk/macosx10.5/usr/share/licenses/." "$SYSROOT/MacOSX.sdk/usr/share/licenses/"
   # The builtins that libSystem does not have (@available and the atomic
   # library functions), for x86_64 and arm64. The macos11*.cfg files link
   # lib/darwin/libclang_rt.osx.a.
-  ARCH=macos11 SDK=$SYSROOT/MacOSX11.sdk WORK=$WORK/builtins DEST=$SYSROOT/lib/darwin \
+  ARCH=macos11 SDK=$SYSROOT/MacOSX.sdk WORK=$WORK/builtins DEST=$SYSROOT/lib/darwin \
     sh "$sdk/scripts/build-builtins-macosx.sh"
   ;;
 macos-classic)
