@@ -238,6 +238,17 @@ for m in medium large huge huge16; do
 done
 build "dos-large-eh" dos-large-eh.exe $CXX --config=dos.cfg -mcmodel=large -Os -fexceptions -frtti except.cpp &&
   rundos "dos-large-eh" "caught boom, 1 destructor ran" dos-large-eh.exe
+# The process kernel (KERNEL.COM in the sysroot's bin): load, check, status
+# and unload in DOSBox, which keeps a program resident (emu2 does not).
+if [ -f "$PKG/i8086-msdos/bin/KERNEL.COM" ] && [ -f "$tools/kernel-tests/run-kernel-tests.sh" ]; then
+  if [ -z "$HOSTRUN" ] && [ -n "$DOSBOX" ]; then
+    check "dos-kernel" "7 passed, 0 failed" \
+      env BIN="$PKG/bin" SYSROOT="$PKG/i8086-msdos" KERNEL="$PKG/i8086-msdos/bin" \
+      DOSBOX="$DOSBOX" WORK="$OUT/kernel" sh "$tools/kernel-tests/run-kernel-tests.sh"
+  else
+    skip=$((skip + 1))
+  fi
+fi
 
 echo "== 32-bit DOS (i386-pc-msdos)"
 build "dos32" dos32.exe $CC --config=dos32.cfg -Os hello.c &&
