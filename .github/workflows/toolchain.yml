@@ -1,5 +1,5 @@
 # Build the clang-retro toolchain packages (Linux and Windows hosts) from
-# clang-retro/llvm, picolibc, JWlink, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
+# clang-retro/llvm, picolibc, win16-sdk, win32-sdk, amiga-sdk, atari-sdk,
 # unix-sdk, sco-sdk, aix-sdk, macosx-sdk, mac-sdk, consoleui, dos-sdk and this repository, and smoke-test them on every target in emu2,
 # Wine, vamos, Hatari (with EmuTOS) and qemu-irix.
 #
@@ -32,7 +32,7 @@ on:
         description: clang-retro/picolibc branch, tag or commit
         default: main
       jwlink_ref:
-        description: clang-retro/jwlink branch, tag or commit
+        description: Not used (the toolchain links with lld)
         default: master
       win16_sdk_ref:
         description: clang-retro/win16-sdk branch, tag or commit
@@ -83,6 +83,8 @@ on:
       picolibc_ref:
         type: string
         default: main
+      # Not used: the toolchain links with lld. Kept so that old callers
+      # that give it do not fail.
       jwlink_ref:
         type: string
         default: master
@@ -184,12 +186,11 @@ env:
 
 jobs:
   setup:
-    name: Pick the source commits, build JWlink
+    name: Pick the source commits, build widl
     runs-on: ubuntu-24.04
     outputs:
       llvm: ${{ steps.refs.outputs.llvm }}
       picolibc: ${{ steps.refs.outputs.picolibc }}
-      jwlink: ${{ steps.refs.outputs.jwlink }}
       sdk: ${{ steps.refs.outputs.sdk }}
       hub: ${{ steps.refs.outputs.hub }}
       win16: ${{ steps.refs.outputs.win16 }}
@@ -210,7 +211,6 @@ jobs:
         env:
           LLVM_REF: ${{ inputs.llvm_ref || 'main' }}
           PICOLIBC_REF: ${{ inputs.picolibc_ref || 'main' }}
-          JWLINK_REF: ${{ inputs.jwlink_ref || 'master' }}
           # The commit under test when this repository runs it (by name, so it
           # survives the move from clang-dos to clang-retro); main otherwise.
           SDK_REF: ${{ inputs.sdk_ref || (github.event.repository.name == 'dos-sdk' && github.sha) || 'main' }}
@@ -242,7 +242,6 @@ jobs:
           }
           llvm=$(resolve clang-retro/llvm "$LLVM_REF")
           picolibc=$(resolve clang-retro/picolibc "$PICOLIBC_REF")
-          jwlink=$(resolve clang-retro/jwlink "$JWLINK_REF")
           sdk=$(resolve clang-retro/dos-sdk "$SDK_REF")
           hub=$(resolve clang-retro/toolchain "$HUB_REF")
           win16=$(resolve clang-retro/win16-sdk "$WIN16_REF")
@@ -261,7 +260,6 @@ jobs:
           {
             echo "llvm=$llvm"
             echo "picolibc=$picolibc"
-            echo "jwlink=$jwlink"
             echo "sdk=$sdk"
             echo "hub=$hub"
             echo "win16=$win16"
@@ -275,7 +273,7 @@ jobs:
             echo "aix=$aix"
             echo "macosx=$macosx"
             echo "mac=$mac"
-            echo "sources=toolchain $hub llvm $llvm picolibc $picolibc jwlink $jwlink dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari cdi-sdk $cdi unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
+            echo "sources=toolchain $hub llvm $llvm picolibc $picolibc dos-sdk $sdk win16-sdk $win16 win32-sdk $win32 amiga-sdk $amiga atari-sdk $atari cdi-sdk $cdi unix-sdk $unix sco-sdk $sco aix-sdk $aix macosx-sdk $macosx mac-sdk $mac consoleui $consoleui"
             echo "hosts=$hosts"
           } | tee -a "$GITHUB_OUTPUT"
           {
@@ -286,7 +284,6 @@ jobs:
             echo
             echo "clang-retro/llvm      $llvm  ($LLVM_REF)"
             echo "clang-retro/picolibc  $picolibc  ($PICOLIBC_REF)"
-            echo "clang-retro/jwlink    $jwlink  ($JWLINK_REF)"
             echo "clang-retro/toolchain $hub  ($HUB_REF)"
             echo "clang-retro/dos-sdk   $sdk  ($SDK_REF)"
             echo "clang-retro/win16-sdk $win16  ($WIN16_REF)"
@@ -331,32 +328,13 @@ jobs:
           if-no-files-found: error
           name: branches
           path: BRANCHES.txt
-      # JWlink takes half a minute, so it is built here rather than in a job
-      # of its own that would wait for a runner.
       - uses: actions/checkout@v7
         with:
           repository: clang-retro/toolchain
           ref: ${{ steps.refs.outputs.hub }}
           path: hub
           persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: clang-retro/jwlink
-          ref: ${{ steps.refs.outputs.jwlink }}
-          path: jwlink
-          persist-credentials: false
       - run: sh "$GITHUB_WORKSPACE/hub/.github/scripts/apt-install.sh" gcc-mingw-w64-i686 g++-mingw-w64-i686
-      - name: Build JWlink
-        run: |
-          JWLINK_SRC=$PWD/jwlink sh hub/packaging/build-jwlink.sh linux out/jwlink
-          JWLINK_SRC=$PWD/jwlink sh hub/packaging/build-jwlink.sh windows out/jwlink.exe
-          file out/*
-          test -x out/jwlink && test -f out/jwlink.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: error
-          name: jwlink
-          path: out/
       # widl, Wine's IDL compiler, from mingw-w64, and win32-sdk's midl.
       - uses: actions/checkout@v7
         with:
@@ -617,16 +595,10 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         with:
           name: llvm-linux
-      - uses: actions/download-artifact@v8
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          name: jwlink
-          path: jwlink-bin
       - name: Unpack the tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           mkdir tools && tar -C tools -xf llvm-linux.tar
-          install -m 755 jwlink-bin/jwlink tools/bin/jwlink
       # Only the runtimes' sources: the whole of llvm takes a minute to check out.
       # libc++ uses LLVM libc's shared headers (libc/shared) for charconv.
       - uses: actions/checkout@v7
@@ -775,13 +747,6 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          repository: clang-retro/jwlink
-          ref: ${{ needs.setup.outputs.jwlink }}
-          path: jwlink
-          sparse-checkout: Ver
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
           repository: clang-retro/win16-sdk
           ref: ${{ needs.setup.outputs.win16 }}
           path: win16-sdk
@@ -846,10 +811,6 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v8
         with:
-          name: jwlink
-          path: jwlink-bin
-      - uses: actions/download-artifact@v8
-        with:
           name: widl
           path: widl-bin
       - uses: actions/download-artifact@v8
@@ -863,12 +824,11 @@ jobs:
             n=${t#sysroot-}; n=${n%.tar}
             mkdir "sysroots/$n" && tar -C "sysroots/$n" --strip-components=1 -xf "$t"
           done
-          case ${{ matrix.host }} in linux) jw=jwlink-bin/jwlink ;; windows) jw=jwlink-bin/jwlink.exe ;; esac
           name=clang-retro-${{ matrix.host }}-x86_64
           chmod +x widl-bin/*/widl* widl-bin/*/midl* widl-bin/*/tlbimport*
-          LLVM_PREFIX=$PWD/llvm-install JWLINK=$PWD/$jw SYSROOTS=$PWD/sysroots \
+          LLVM_PREFIX=$PWD/llvm-install SYSROOTS=$PWD/sysroots \
           WIDL_DIR=$PWD/widl-bin/${{ matrix.host }} \
-          LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc JWLINK_SRC=$PWD/jwlink \
+          LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc \
           WIN16_SDK=$PWD/win16-sdk WIN32_SDK=$PWD/win32-sdk AMIGA_SDK=$PWD/amiga-sdk ATARI_SDK=$PWD/atari-sdk CDI_SDK=$PWD/cdi-sdk \
           UNIX_SDK=$PWD/unix-sdk SCO_SDK=$PWD/sco-sdk AIX_SDK=$PWD/aix-sdk CONSOLEUI=$PWD/consoleui BRANCHES=$PWD/BRANCHES.txt \
           DOS_SDK=$PWD/sdk \

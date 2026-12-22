@@ -68,7 +68,7 @@
 #                                   libunwind, macapp.py and the linkers).
 #                                   No file from Apple is in it.
 #   OUTPUT          the sysroot directory
-#   BIN             directory with clang, llvm-ar and so on (and jwlink)
+#   BIN             directory with clang, omf-ld, llvm-ar and so on
 #   LLVM_SRC        clang-retro/llvm checkout
 #   DOS_SDK         clang-retro/dos-sdk checkout (i8086-msdos, i386-msdos and
 #                   the Mac OS X sysroots use its scripts)
@@ -112,13 +112,13 @@ WORK=${WORK:-$PWD/build-sysroot-$name}
 mkdir -p "$out" "$WORK"
 SYSROOT=$(cd "$out" && pwd) WORK=$(cd "$WORK" && pwd)
 export BIN LLVM_SRC SYSROOT WORK
-# The scripts find JWlink next to clang, and llvm-ar and the rest on PATH.
+# The scripts find omf-ld next to clang, and llvm-ar and the rest on PATH.
 PATH=$BIN:$PATH
 export PATH
 case $name in
 i8086-msdos)
   : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${WIN16_SDK:?set WIN16_SDK}" "${CONSOLEUI:?set CONSOLEUI}"
-  export PICOLIBC_SRC WIN16_SDK CONSOLEUI MSDOS_LD=${MSDOS_LD:-$BIN/jwlink}
+  export PICOLIBC_SRC WIN16_SDK CONSOLEUI
   sh "$sdk/scripts/build-sysroot.sh"
   ;;
 i386-msdos)

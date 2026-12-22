@@ -1,7 +1,7 @@
 # Publish the clang-retro toolchain packages as a GitHub release.
 #
 # - Pushing a tag v* here makes a release of that name, built from this
-#   commit and the default branches of llvm, picolibc and JWlink.
+#   commit and the default branches of llvm, picolibc and the SDKs.
 # - Every night, when any source repository has changed, the
 #   "nightly" pre-release is rebuilt from the default branches.
 # - Run it by hand (Actions > Release > Run workflow) for a nightly now, or
@@ -40,9 +40,6 @@ on:
       picolibc_ref:
         description: clang-retro/picolibc branch, tag or commit
         default: main
-      jwlink_ref:
-        description: clang-retro/jwlink branch, tag or commit
-        default: master
 
 permissions:
   contents: read
@@ -79,7 +76,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             # Skip the nightly when no repository has moved since the last one.
             head() { git ls-remote "https://github.com/clang-retro/$1" "refs/heads/$2" | cut -f1; }
-            now="toolchain $GITHUB_SHA llvm $(head llvm main) picolibc $(head picolibc main) jwlink $(head JWlink master) dos-sdk $(head dos-sdk main) win16-sdk $(head win16-sdk main) win32-sdk $(head win32-sdk main) amiga-sdk $(head amiga-sdk main) atari-sdk $(head atari-sdk main) cdi-sdk $(head cdi-sdk main) unix-sdk $(head unix-sdk main) sco-sdk $(head sco-sdk main) aix-sdk $(head aix-sdk main) macosx-sdk $(head macosx-sdk main) mac-sdk $(head mac-sdk main) consoleui $(head consoleui main)"
+            now="toolchain $GITHUB_SHA llvm $(head llvm main) picolibc $(head picolibc main) dos-sdk $(head dos-sdk main) win16-sdk $(head win16-sdk main) win32-sdk $(head win32-sdk main) amiga-sdk $(head amiga-sdk main) atari-sdk $(head atari-sdk main) cdi-sdk $(head cdi-sdk main) unix-sdk $(head unix-sdk main) sco-sdk $(head sco-sdk main) aix-sdk $(head aix-sdk main) macosx-sdk $(head macosx-sdk main) mac-sdk $(head mac-sdk main) consoleui $(head consoleui main)"
             # No nightly yet (or an unreadable one) means build it.
             body=$(gh release view nightly --json body -q .body 2>/dev/null || true)
             last=$(printf '%s\n' "$body" | sed -n 's/^<!-- sources: \(.*\) -->$/\1/p')
@@ -94,8 +91,7 @@ jobs:
                 name=$1 new=$2; shift 2
                 old=$(printf '%s\n' "$last" | tr ' ' '\n' | sed -n "/^$name\$/{n;p;}")
                 [ "$old" = "$new" ] && continue
-                repo=$name; [ "$repo" = jwlink ] && repo=JWlink
-                if ! files=$(gh api "repos/clang-retro/$repo/compare/$old...$new" --jq '.files[].filename' 2>/dev/null) ||
+                if ! files=$(gh api "repos/clang-retro/$name/compare/$old...$new" --jq '.files[].filename' 2>/dev/null) ||
                    [ -z "$files" ] || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
                   docs_only=false; break
                 fi
@@ -121,7 +117,6 @@ jobs:
     with:
       llvm_ref: ${{ inputs.llvm_ref || 'main' }}
       picolibc_ref: ${{ inputs.picolibc_ref || 'main' }}
-      jwlink_ref: ${{ inputs.jwlink_ref || 'master' }}
       windows: true
       release: true
 
