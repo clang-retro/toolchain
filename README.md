@@ -1,8 +1,8 @@
 # clang-retro toolchain
 
 One clang and LLVM for retro systems: DOS, Windows from 1.0 to 11,
-OS/2, the Amiga, the Atari ST, the Philips CD-i, classic Mac OS, Mac OS X
-and classic UNIX.
+OS/2, the Amiga, the Atari ST, the Philips CD-i, classic Mac OS, Mac OS X,
+macOS 11 to 27 and classic UNIX.
 
 This repository builds the compiler and the full packages for Linux and
 Windows. It publishes them every night. Each SDK repository publishes its
