@@ -152,6 +152,15 @@ for m in tiny small medium compact large huge huge16; do
   build "dos-$m" "dos-$m.$e" $CC --config=dos.cfg $mf -Os hello.c &&
     rundos "dos-$m" "Hello, world from smoke! 42 123456789 3.25" "dos-$m.$e"
 done
+# lld for DOS (omf-ld) in place of JWlink, in a package that has it.
+if ls "$PKG"/bin/omf-ld* >/dev/null 2>&1; then
+  for m in tiny small large; do
+    case $m in tiny) e=com ;; *) e=exe ;; esac
+    build "dos-$m-lld" "dos-$m-lld.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
+      -fuse-ld=lld hello.c &&
+      rundos "dos-$m-lld" "Hello, world from smoke! 42 123456789 3.25" "dos-$m-lld.$e"
+  done
+fi
 # PDCurses writes to video memory, which emu2 keeps only with a terminal:
 # run it under script(1), where its output has cursor movement in it.
 for m in small large; do
