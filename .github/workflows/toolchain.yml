@@ -422,11 +422,11 @@ jobs:
           host: windows
           llvm-sha: ${{ needs.setup.outputs.llvm }}
 
-  # Four jobs, so that a run takes few of the organization's shared runners:
-  # the DOS and Unix sysroots on picolibc with AmigaOS and Atari TOS, the six
-  # Windows sysroots with libstdc++ on mingw-w64's C runtime, which together
-  # take about as long, and two jobs for the sysroots that take a few
-  # minutes each.
+  # Five jobs, so that a run takes few of the organization's shared runners:
+  # the 16-bit DOS sysroot, which is the longest job; the other sysroots on
+  # picolibc (32-bit DOS, AmigaOS, Atari TOS and the Unix systems); the six
+  # Windows sysroots with libstdc++ on mingw-w64's C runtime; and two jobs
+  # for the sysroots that take a few minutes each.
   #
   # sources names what a group builds from: picolibc (with consoleui and
   # the DOS, Amiga, Atari and Unix SDKs), mingw (mingw-w64), macosx
@@ -441,10 +441,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The 16-bit DOS sysroot (with its Windows 1.x-3.x libraries) takes
+          # about 20 minutes, so it has a job of its own. The other picolibc
+          # sysroots take about one minute each.
           - group: dos
-            names: i8086-msdos i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix i386-ibm-aixps2
+            names: i8086-msdos
             sources: picolibc
+            dos: true
             winsdk: win16-sdk
+          - group: picolibc
+            names: i386-msdos m68k-amigaos m68k-atari-tos mips-sgi-irix sparc-sun-solaris i386-pc-solaris i386-unknown-freebsd i386-unknown-netbsd i386-pc-sco powerpc-ibm-aix i386-ibm-aixps2
+            sources: picolibc
+            dos: true
           - group: windows
             names: win9x-msvcrt win9x-crtdll win2k-xp win-vista win-vista-x64 winxp-x64
             sources: mingw
@@ -498,42 +506,42 @@ jobs:
           persist-credentials: false
       # consoleui for the DOS sysroot (its graphics and text-mode libraries).
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/consoleui
           ref: ${{ needs.setup.outputs.consoleui }}
           path: consoleui
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/amiga-sdk
           ref: ${{ needs.setup.outputs.amiga }}
           path: amiga-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/atari-sdk
           ref: ${{ needs.setup.outputs.atari }}
           path: atari-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/unix-sdk
           ref: ${{ needs.setup.outputs.unix }}
           path: unix-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/sco-sdk
           ref: ${{ needs.setup.outputs.sco }}
           path: sco-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
-        if: matrix.group == 'dos'
+        if: matrix.dos
         with:
           repository: clang-retro/aix-sdk
           ref: ${{ needs.setup.outputs.aix }}
@@ -689,7 +697,7 @@ jobs:
           PREFIX=$PWD/cctools-ppc sh sdk/scripts/build-cctools-ppc.sh >cctools.log 2>&1 || { tail -50 cctools.log; exit 1; }
           echo "$PWD/cctools-ppc/bin" >> "$GITHUB_PATH"
       - name: Get DOS/32A
-        if: steps.cache.outputs.cache-hit != 'true' && matrix.group == 'dos'
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.dos
         run: |
           curl -sSfL --retry 5 -o dos32a-735-bin.zip "$DOS32A_URL"
           echo "$DOS32A_SHA256  dos32a-735-bin.zip" | sha256sum -c
