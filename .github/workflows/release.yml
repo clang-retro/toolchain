@@ -348,4 +348,12 @@ jobs:
             docker run --rm -v "$PWD:/src" "$img:$TAG" clang -O2 hello.c -o hello.out
             ls -l hello.out
           fi
-          docker push --all-tags "$img"
+          # ghcr.io sometimes ends a push with "unknown blob" when several
+          # images that share layers are pushed at the same time. A second
+          # push sends only the layers that are still missing.
+          for i in 1 2 3; do
+            docker push --all-tags "$img" && break
+            [ "$i" = 3 ] && exit 1
+            echo "::warning::push of $img failed, try $((i + 1)) of 3"
+            sleep $((i * 20))
+          done
