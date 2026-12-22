@@ -6,14 +6,12 @@
 #   HOST          linux or windows
 #   OUTDIR        the package directory (replaced)
 #   LLVM_PREFIX   the install directory from build-llvm.sh for HOST
-#   JWLINK        jwlink (or jwlink.exe) for HOST
 #   WIDL_DIR      widl, midl and tlbimport for HOST, from build-widl.sh
 #                 (optional)
 #   SYSROOTS      directory with the sysroots from build-sysroot.sh, one
 #                 subdirectory per name
 #   LLVM_SRC      clang-retro/llvm checkout (licence)
 #   PICOLIBC_SRC  clang-retro/picolibc checkout (README, licence)
-#   JWLINK_SRC    clang-retro/jwlink checkout (licence)
 #   WIN16_SDK     clang-retro/win16-sdk checkout (config files, tools, README)
 #   WIN32_SDK     clang-retro/win32-sdk checkout (config files, tools, README)
 #   AMIGA_SDK     clang-retro/amiga-sdk checkout (NDK installer, examples, README)
@@ -33,8 +31,8 @@
 #   BRANCHES      optional: BRANCHES.txt to include
 set -e
 host=${1:?usage: assemble.sh linux|windows OUTDIR} out=${2:?}
-: "${LLVM_PREFIX:?}" "${JWLINK:?}" "${SYSROOTS:?}" "${LLVM_SRC:?}" \
-  "${PICOLIBC_SRC:?}" "${JWLINK_SRC:?}" "${WIN16_SDK:?}" "${WIN32_SDK:?}" \
+: "${LLVM_PREFIX:?}" "${SYSROOTS:?}" "${LLVM_SRC:?}" \
+  "${PICOLIBC_SRC:?}" "${WIN16_SDK:?}" "${WIN32_SDK:?}" \
   "${AMIGA_SDK:?}" "${ATARI_SDK:?}"
 here=$(cd "$(dirname "$0")" && pwd)
 # The DOS documents, tests and tools come from a dos-sdk checkout.
@@ -68,8 +66,6 @@ if [ -z "$x" ]; then
   done
 fi
 cp -R "$inst/lib/clang" "$out/lib/"
-cp "$JWLINK" "$out/bin/jwlink$x"
-chmod +x "$out/bin/jwlink$x"
 # The IDL compiler: widl, and midl, which takes MIDL's options and runs it;
 # and tlbimport, which clang runs for #import of a type library.
 if [ -n "${WIDL_DIR:-}" ]; then
@@ -300,5 +296,4 @@ if [ -n "$sco" ]; then cp "$SCO_SDK/LICENSE" "$out/share/licenses/sco-sdk-LICENS
 if [ -n "$aix$aixps2" ]; then cp "$AIX_SDK/LICENSE" "$out/share/licenses/aix-sdk-LICENSE"; fi
 cp "$LLVM_SRC/llvm/LICENSE.TXT" "$out/share/licenses/LLVM-LICENSE.TXT"
 cp "$PICOLIBC_SRC/COPYING.picolibc" "$out/share/licenses/" 2>/dev/null || true
-cp "$JWLINK_SRC/Ver/license.txt" "$out/share/licenses/JWlink-OWPL.txt" 2>/dev/null || true
 du -sh "$out"

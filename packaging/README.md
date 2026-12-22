@@ -1,6 +1,6 @@
 # clang-retro toolchain
 
-clang, lld and the LLVM tools from clang-retro/llvm, with JWlink, compiler-rt
+clang, lld and the LLVM tools from clang-retro/llvm, with compiler-rt
 builtins and C/C++ sysroots for 16-bit DOS, 16-bit Windows (1.x to 3.x),
 Win32s, Windows NT 3.x and 4.0, Windows 95/98/ME, Windows 2000/XP, and
 Windows Vista, 7, 8, 8.1 and 10/11 (32 and 64-bit), and for classic
@@ -73,7 +73,7 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 
 The DOS and Win16 targets need no config file: `--target=i8086-pc-msdos`
 (or `i8086-pc-win16...`) is enough, since clang finds the sysroot in
-`i8086-msdos/` next to `bin/` and JWlink in `bin/`. For the 32-bit Windows
+`i8086-msdos/` next to `bin/` and the linker (`omf-ld`) in `bin/`. For the 32-bit Windows
 targets, `--config` is the easy way to pass `--sysroot=sysroots/... -fuse-ld=lld`.
 
 Every Windows sysroot except `win32-picolibc` also has libstdc++ (GCC's
@@ -111,12 +111,10 @@ clang++ --config=dos.cfg -mcmodel=large -Os -fexceptions -frtti except.cpp -o ex
 clang --config=dos.cfg -mcmodel=small -Os curses.c -lcurses -o curses.exe   # PDCurses
 ```
 
-- Objects are OMF (`.obj`), linked by JWlink with `option eliminate`. Pass
-  linker directives with `-Wl,`: `-Wl,option,stack=16384` for a 16 KiB
-  stack (the default is 4 KiB).
-- `-fuse-ld=lld` links with lld (`omf-ld`) in place of JWlink, for DOS,
-  CP/M-86, 16-bit Windows, OS/2 and 32-bit DOS. Then give the stack size
-  as `-Wl,--stack=16384`.
+- Objects are OMF (`.obj`), linked by lld (`omf-ld`) with
+  `--gc-sections`. Pass linker options with `-Wl,`: `-Wl,--stack=16384`
+  for a 16 KiB stack (the default is 4 KiB). omf-ld also reads Watcom
+  linker directives from `-Wl,@FILE`.
 - The C library is picolibc with a DOS layer; C++ is libc++ (no threads).
   C++ defaults to `-fno-exceptions -fno-rtti`; `-fexceptions` links the
   SjLj exception libraries.
@@ -475,7 +473,7 @@ Sun, FreeBSD, NetBSD, SCO or AIX machines yet.
 ## Contents
 
 ```
-bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/elf2os9/elf2coff/..., jwlink,
+bin/               clang, clang++, lld, llvm-ar/nm/objdump/rc/dlltool/elf2hunk/elf2tos/elf2os9/elf2coff/..., omf-ld,
                    midl and widl (IDL and ODL files, type libraries), tlbimport
                    (#import of type libraries), *.cfg
 lib/clang/         clang's own headers
