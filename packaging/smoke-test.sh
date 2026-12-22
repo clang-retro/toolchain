@@ -153,7 +153,16 @@ for m in tiny small medium compact large huge huge16; do
     rundos "dos-$m" "Hello, world from smoke! 42 123456789 3.25" "dos-$m.$e"
 done
 # lld for DOS (omf-ld) in place of JWlink, in a package that has it.
-if ls "$PKG"/bin/omf-ld* >/dev/null 2>&1; then
+# omflds FORMAT: true when the package's omf-ld writes FORMAT (ne, le).
+omflds() {
+  ls "$PKG"/bin/omf-ld* >/dev/null 2>&1 || return 1
+  case $1 in
+  ne) "$PKG"/bin/omf-ld --help 2>/dev/null | grep -q 'format=.*windows' ;;
+  le) "$PKG"/bin/omf-ld --help 2>/dev/null | grep -q 'format=.*,le' ;;
+  *) true ;;
+  esac
+}
+if omflds mz; then
   for m in tiny small large; do
     case $m in tiny) e=com ;; *) e=exe ;; esac
     build "dos-$m-lld" "dos-$m-lld.$e" $CC --config=dos.cfg -mcmodel=$m -Os \
@@ -273,6 +282,18 @@ build "dos32-watt" dos32-watt.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/w
 build "dos32-memext" dos32-memext.exe $CC --config=dos32.cfg -O2 "$tools/dos-tests/memext.c" &&
   check "dos32a-extmem" "4096 KiB" $PY "$tools/dos32a-extmem.py" dos32-memext.exe 4096 &&
   rundos32 "dos32-memext" "PASS memext" dos32-memext.exe
+# lld (omf-ld) in place of JWlink: an LE file from ELF objects.
+if omflds le; then
+  build "dos32-lld" dos32-lld.exe $CC --config=dos32.cfg -Os -fuse-ld=lld hello.c &&
+    rundos32 "dos32-lld" "Hello, world from smoke! 42 123456789 3.25" dos32-lld.exe
+  for t in libc:c cxx:cpp; do
+    tn=${t%%:*} e=${t#*:}
+    case $e in c) cc=$CC ;; *) cc=$CXX ;; esac
+    build "dos32-$tn-lld" "dos32-$tn-lld.exe" $cc --config=dos32.cfg -O2 -fuse-ld=lld \
+      "$tools/dos32-tests/$tn.$e" &&
+      rundos32 "dos32-$tn-lld" "PASS dos32 $tn" "dos32-$tn-lld.exe"
+  done
+fi
 
 echo "== 16-bit Windows (i8086-win16)"
 for v in win16 win31 win30 win2 win1; do
@@ -287,6 +308,22 @@ for v in win16 win31 win30 win2 win1; do
   check "ne-check $v" "" $PY "$tools/ne-check.py" $chk "$v.exe"
   runwin "$v" "Hello, world from smoke! 42 123456789 3.25" "$v.exe"
 done
+# lld (omf-ld) in place of JWlink: the same NE checks and runs.
+if omflds ne; then
+  for v in win16 win30 win1; do
+    build "$v-lld" "$v-lld.exe" $CC --config=$v.cfg -Os -fuse-ld=lld hello.c || continue
+    case $v in
+    win30) chk="--real-mode --version 3.00" ;;
+    win1) chk="--real-mode --version 1.01" ;;
+    *) chk="--protmode" ;;
+    esac
+    check "ne-check $v-lld" "" $PY "$tools/ne-check.py" $chk "$v-lld.exe"
+    runwin "$v-lld" "Hello, world from smoke! 42 123456789 3.25" "$v-lld.exe"
+  done
+  build "win16-large-cxx-lld" win16-large-cxx-lld.exe $CXX --config=win16.cfg -mcmodel=large \
+    -Os -fuse-ld=lld hello.cpp &&
+    runwin "win16-large-cxx-lld" "Hello, world from smoke! 42" win16-large-cxx-lld.exe
+fi
 build "win16-large-cxx" win16-large-cxx.exe $CXX --config=win16.cfg -mcmodel=large -Os hello.cpp &&
   runwin "win16-large-cxx" "Hello, world from smoke! 42" win16-large-cxx.exe
 build "win16-large-atomic" win16-large-atomic.exe $CXX --config=win16.cfg -mcmodel=large -Os atomic.cpp &&
