@@ -274,6 +274,10 @@ if [ -f "$sdk/tests/run-kernel-tests.sh" ]; then
   mkdir -p "$out/share/clang-retro/kernel-tests"
   cp "$sdk/tests/run-kernel-tests.sh" "$sdk/tests/kernel/check.c" "$sdk/kernel/kernel.h" \
     "$out/share/clang-retro/kernel-tests/"
+  # The fork test (from milestone 2 of the kernel).
+  if [ -f "$sdk/tests/kernel/fork.c" ]; then
+    cp "$sdk/tests/kernel/fork.c" "$out/share/clang-retro/kernel-tests/"
+  fi
 fi
 # Sets the extended memory limit of DOS/32A in a 32-bit program, so that
 # the program can use <xms.h> and <ems.h>.
