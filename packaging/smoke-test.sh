@@ -242,7 +242,7 @@ build "dos-large-eh" dos-large-eh.exe $CXX --config=dos.cfg -mcmodel=large -Os -
 # and unload in DOSBox, which keeps a program resident (emu2 does not).
 if [ -f "$PKG/i8086-msdos/bin/KERNEL.COM" ] && [ -f "$tools/kernel-tests/run-kernel-tests.sh" ]; then
   if [ -z "$HOSTRUN" ] && [ -n "$DOSBOX" ]; then
-    # The test builds the fork test in each memory model, so it takes
+    # The test builds the process tests in each memory model, so it takes
     # longer than the other checks.
     limit=400 check "dos-kernel" " passed, 0 failed" \
       env BIN="$PKG/bin" SYSROOT="$PKG/i8086-msdos" KERNEL="$PKG/i8086-msdos/bin" \
