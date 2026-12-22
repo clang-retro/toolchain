@@ -269,6 +269,12 @@ cp "$sdk/tests/libc/dosapi.c" "$sdk/tests/libc/dosext.c" "$sdk/tests/libc/libext
 if [ -n "${CONSOLEUI:-}" ]; then
   cp "$CONSOLEUI/tests/msgraph.c" "$out/share/clang-retro/dos-tests/"
 fi
+# The process kernel test (the kernel itself is in the sysroot's bin).
+if [ -f "$sdk/tests/run-kernel-tests.sh" ]; then
+  mkdir -p "$out/share/clang-retro/kernel-tests"
+  cp "$sdk/tests/run-kernel-tests.sh" "$sdk/tests/kernel/check.c" "$sdk/kernel/kernel.h" \
+    "$out/share/clang-retro/kernel-tests/"
+fi
 # Sets the extended memory limit of DOS/32A in a 32-bit program, so that
 # the program can use <xms.h> and <ems.h>.
 cp "$sdk/tools/dos32a-extmem.py" "$out/share/clang-retro/"
