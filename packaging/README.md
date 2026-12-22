@@ -114,6 +114,8 @@ clang --config=dos.cfg -mcmodel=small -Os curses.c -lcurses -o curses.exe   # PD
 - Objects are OMF (`.obj`), linked by JWlink with `option eliminate`. Pass
   linker directives with `-Wl,`: `-Wl,option,stack=16384` for a 16 KiB
   stack (the default is 4 KiB).
+- `-fuse-ld=lld` links with lld (`omf-ld`) in place of JWlink, for DOS
+  and CP/M-86. Then give the stack size as `-Wl,--stack=16384`.
 - The C library is picolibc with a DOS layer; C++ is libc++ (no threads).
   C++ defaults to `-fno-exceptions -fno-rtti`; `-fexceptions` links the
   SjLj exception libraries.
