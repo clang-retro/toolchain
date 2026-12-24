@@ -559,7 +559,7 @@ jobs:
           MACOSX: ${{ needs.setup.outputs.macosx }}
           MAC: ${{ needs.setup.outputs.mac }}
           CDI: ${{ needs.setup.outputs.cdi }}
-          SCRIPTS: ${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/net/include/**', 'sdk/net/port/**', 'sdk/net/src/**', 'sdk/.gitmodules', 'hub/packaging/build-sysroot.sh') }}
+          SCRIPTS: ${{ hashFiles('sdk/scripts/**', 'sdk/runtime/**', 'sdk/net/include/**', 'sdk/net/port/**', 'sdk/net/src/**', 'sdk/kernel/**', 'sdk/.gitmodules', 'hub/packaging/build-sysroot.sh') }}
         run: |
           {
             echo "llvm ${{ needs.setup.outputs.llvm }}"
