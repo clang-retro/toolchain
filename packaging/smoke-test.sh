@@ -432,10 +432,17 @@ if [ -f "$PKG/bin/win32-picolibc-emutls.cfg" ]; then
 fi
 
 echo "== Windows Vista, 7, 8, 8.1, 10 (32 and 64-bit)"
+# loadcfg NAME FILE: Windows 8.1 and later load the file (its load config
+# has the security cookie that they require). Wine does not check this.
+loadcfg() {
+  check "loadcfg $1" "OK" $PY "$tools/check-loadcfg.py" "$2"
+}
 for v in vista win7 win8 win81 win10 vista-x64 win7-x64 win8-x64 win81-x64 win10-x64; do
   build "$v" "$v.exe" $CC --config=$v.cfg -O2 hello.c &&
+    loadcfg "$v" "$v.exe" &&
     runwin "$v" "Hello, world from smoke! 42 123456789 3.25" "$v.exe"
   build "$v-cxx" "$v-cxx.exe" $CXX --config=$v.cfg -O2 hello.cpp &&
+    loadcfg "$v-cxx" "$v-cxx.exe" &&
     runwin "$v-cxx" "Hello, world from smoke! 42" "$v-cxx.exe"
 done
 for v in win7 win10-x64; do
@@ -477,6 +484,7 @@ if [ -d "$PKG/sysroots/win-arm64" ]; then
       case $src in *.cpp) cc=$CXX ;; *) cc=$CC ;; esac
       build "$t" "$t.exe" $cc --config=$v.cfg -O2 "$src" || continue
       pemachine "$t" "$t.exe" IMAGE_FILE_MACHINE_$m
+      loadcfg "$t" "$t.exe"
       runwinarm "$w" "$t" "$want" "$t.exe"
     done
   done

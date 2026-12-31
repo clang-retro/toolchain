@@ -140,11 +140,14 @@ cp "$WIN16_SDK/tools/ne-check.py" "$WIN16_SDK/tools/win16-imports.py" \
 # Kernel-mode drivers (win32-sdk's *-ddk.cfg), SCSI miniports and VxDs: the
 # checkers' data, the source of libntseh.a (_except_handler3) for
 # build-modern-sysroot.sh, the signing tool, the linker for VxDs and the test
-# driver and VxD, and mapsym.py (.SYM files for WDEB386 and SoftICE).
+# driver and VxD, and mapsym.py (.SYM files for WDEB386 and SoftICE). Also
+# check-loadcfg.py and the load config with a security cookie that
+# build-modern-sysroot.sh puts in the Vista and later sysroots.
 for f in tools/kernel-versions.txt tools/wdm9x-exports.txt \
     tools/scsiport9x-exports.txt tools/mapsym.py \
     scripts/fix-ddk-headers.sh kernel/except3.S tools/drvsign.py \
-    tools/vxd-link.py tools/vxd-check.py; do
+    tools/vxd-link.py tools/vxd-check.py tools/check-loadcfg.py \
+    scripts/loadcfg-cookie.S; do
   if [ -f "$WIN32_SDK/$f" ]; then cp "$WIN32_SDK/$f" "$out/share/clang-retro/"; fi
 done
 if [ -d "$WIN32_SDK/tests/ddk" ]; then cp -R "$WIN32_SDK/tests/ddk" "$out/share/clang-retro/ddk"; fi
