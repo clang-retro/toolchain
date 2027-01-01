@@ -70,6 +70,10 @@ triple, the sysroot and the linker. Pass it with `--config=NAME.cfg`:
 | SCO UnixWare 2 and later, OpenServer 5 and later, x86 | `sco.cfg` | `i386-pc-sco` (the i386) | SVR4 ELF, static, picolibc |
 | AIX 4.1 and later, 32-bit PowerPC | `aix.cfg` | `powerpc-ibm-aix4.3` (the 601) | XCOFF, static, picolibc |
 | AIX PS/2 1.1 to 1.3, x86 | `aixps2.cfg` | `i386-ibm-aixps2` (the i386) | COFF, static, picolibc |
+| Classic Mac OS, System 6 to Mac OS 9 | none | `m68k-apple-macos`, `powerpc-apple-macos9` | objects; `macapp.py` links |
+| Mac OS X 10.0 and later, PowerPC | `macosx10.0.cfg` | `powerpc-apple-macosx10.0` | Mach-O objects, libc++ |
+| Mac OS X 10.4 and later | `macosx10.4-ppc.cfg`, `macosx10.4-i386.cfg` | `powerpc`/`i386-apple-macosx10.4` | Mach-O objects, libc++ |
+| macOS 11 and later | `macos11.cfg`, `macos11-arm64.cfg`, `macos11-x86_64.cfg` | `arm64`/`x86_64-apple-macos` | Mach-O, libc++ |
 
 The DOS and Win16 targets need no config file: `--target=i8086-pc-msdos`
 (or `i8086-pc-win16...`) is enough, since clang finds the sysroot in
@@ -449,6 +453,34 @@ clang --config=aixps2.cfg -march=i486 -O2 hello.c -o hello  # i486 and later
   runs them on x86 Linux; programs are tested there. Details are in
   `share/clang-retro/docs/aix-README.md` and
   `share/clang-retro/docs/picolibc-aixps2-README.md`.
+
+## Mac OS
+
+The install script gets the Mac sysroots: `install.sh macos` for classic
+Mac OS and `install.sh macosx` for Mac OS X and macOS. It puts them in
+`sysroots/` next to `bin/`.
+
+For classic Mac OS, give only the target. clang finds the Toolbox
+headers, the C library and the C++ library in `sysroots/macos-classic`.
+Use `macapp.py` in that sysroot to link the application:
+
+```sh
+clang --target=m68k-apple-macos -O2 -c hello.c
+clang++ --target=powerpc-apple-macos9 -O2 -c hello.cpp
+python3 sysroots/macos-classic/tools/macapp.py -o Hello.bin hello.c
+```
+
+For Mac OS X 10.0 and 10.4, use the config file. It gives the SDK and
+libc++:
+
+```sh
+clang++ --config=macosx10.4-ppc.cfg -O2 -c hello.cpp
+clang --config=macosx10.0.cfg -O2 -c hello.c
+```
+
+The package has no linker for PowerPC or 32-bit Intel Mac OS X programs,
+because ld64.lld cannot link them. To link, give the path of cctools' ld
+with `-fuse-ld=`.
 
 ## Checking the package
 
