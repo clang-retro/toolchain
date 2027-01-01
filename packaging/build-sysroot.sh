@@ -37,15 +37,19 @@
 #                                   sysroots has libc++, libc++abi and libunwind)
 #                   macosx10.4      Mac OS X 10.4 and later, PowerPC and
 #                                   Intel: the SDK of macosx-sdk
-#                                   (MacOSX10.4.sdk), and fat libc++,
-#                                   libc++abi, libunwind and the builtins
-#                                   (lib/darwin) built against it. No
+#                                   (MacOSX10.4.sdk, with the libc++
+#                                   headers in its usr/include/c++), and fat
+#                                   libc++, libc++abi, libunwind and the
+#                                   builtins (lib/darwin) built against it.
+#                                   Use it with macosx10.4-*.cfg. No
 #                                   closed-source file from Apple is in it.
 #                   macosx10.0      Mac OS X 10.0 and later, PowerPC: the
 #                                   SDK of macosx-sdk (MacOSX10.0.sdk) with
-#                                   libc99 in its usr/local, and libc++,
-#                                   libc++abi, libunwind and the builtins
-#                                   built against it. No closed-source file
+#                                   libc99 in its usr/local and the libc++
+#                                   headers in its usr/include/c++, and
+#                                   libc++, libc++abi, libunwind and the
+#                                   builtins built against it. Use it with
+#                                   macosx10.0.cfg. No closed-source file
 #                                   from Apple is in it.
 #                   macos11         macOS 11 and later, x86_64 and arm64:
 #                                   the clean-room SDK of the newest macOS
@@ -115,6 +119,16 @@ export BIN LLVM_SRC SYSROOT WORK
 # The scripts find omf-ld next to clang, and llvm-ar and the rest on PATH.
 PATH=$BIN:$PATH
 export PATH
+
+# Move the libc++ headers from sysroot $1/include/c++ into the SDK $2 of that
+# sysroot (usr/include/c++), where clang's Darwin driver finds them with
+# -isysroot.
+sdk_cxx_headers() {
+  mkdir -p "$1/$2/usr/include"
+  rm -rf "$1/$2/usr/include/c++"
+  mv "$1/include/c++" "$1/$2/usr/include/c++"
+}
+
 case $name in
 i8086-msdos)
   : "${PICOLIBC_SRC:?set PICOLIBC_SRC}" "${WIN16_SDK:?set WIN16_SDK}" "${CONSOLEUI:?set CONSOLEUI}"
@@ -214,6 +228,7 @@ macosx10.4)
   OUT=$WORK/macosx-sdk sh "$MACOSX_SDK/build-sysroot.sh" 10.4
   SDK=$WORK/macosx-sdk/macosx10.4 PREFIX=$SYSROOT sh "$sdk/scripts/build-runtime-macosx.sh"
   cp -R "$WORK/macosx-sdk/macosx10.4" "$SYSROOT/MacOSX10.4.sdk"
+  sdk_cxx_headers "$SYSROOT" MacOSX10.4.sdk
   ;;
 macosx10.0)
   # The SDK of macosx-sdk, with the C99 functions that 10.0 to 10.2 lack
@@ -226,6 +241,7 @@ macosx10.0)
   SDK=$WORK/macosx-sdk/macosx10.0 PREFIX=$SYSROOT OSX_VERSION=10.0 \
     sh "$sdk/scripts/build-runtime-macosx.sh"
   cp -R "$WORK/macosx-sdk/macosx10.0" "$SYSROOT/MacOSX10.0.sdk"
+  sdk_cxx_headers "$SYSROOT" MacOSX10.0.sdk
   ;;
 macos11)
   # The 10.5 and 10.8 sysroots of macosx-sdk, then the SDK of the newest

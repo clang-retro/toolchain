@@ -728,6 +728,35 @@ else
   skip=$((skip + 1))
 fi
 
+# Mac OS X 10.0 and 10.4 (macosx10.*.cfg): C and C++ compile with the
+# headers of the SDK and libc++. The package has no linker for these
+# programs, thus the test compiles only. The C++ test is except.cpp, as the
+# libc++ of 10.0 has no iostreams (no localization).
+for v in macosx10.4-ppc:macosx10.4 macosx10.4-i386:macosx10.4 macosx10.0:macosx10.0; do
+  s=${v#*:} v=${v%%:*}
+  if [ -d "$PKG/sysroots/$s" ] && [ -f "$PKG/bin/$v.cfg" ]; then
+    echo "== Mac OS X ($v.cfg)"
+    build "$v-hello-c" "$v-hello-c.o" $CC --config=$v.cfg -O2 -c hello.c
+    build "$v-except-cpp" "$v-except-cpp.o" $CXX --config=$v.cfg -O2 -c except.cpp
+  else
+    echo "SKIP Mac OS X $v (no sysroots/$s)"
+    skip=$((skip + 1))
+  fi
+done
+
+# Classic Mac OS (sysroots/macos-classic): C and C++ compile with a plain
+# --target, as the driver finds the sysroot. macapp.py links.
+if [ -d "$PKG/sysroots/macos-classic" ]; then
+  echo "== classic Mac OS (sysroots/macos-classic)"
+  for t in m68k-apple-macos powerpc-apple-macos9; do
+    build "$t-hello-c" "$t-hello-c.o" $CC --target=$t -O2 -c hello.c
+    build "$t-hello-cpp" "$t-hello-cpp.o" $CXX --target=$t -O2 -c hello.cpp
+  done
+else
+  echo "SKIP classic Mac OS (no sysroots/macos-classic)"
+  skip=$((skip + 1))
+fi
+
 echo "== Windows kernel-mode drivers and VxDs"
 # The test driver with every *-ddk.cfg, checked and (in a 32-bit and the
 # default 64-bit Wine prefix) loaded; the test VxD, checked (no emulator
