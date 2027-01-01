@@ -37,16 +37,18 @@
 #                                   sysroots has libc++, libc++abi and libunwind)
 #                   macosx10.4      Mac OS X 10.4 and later, PowerPC and
 #                                   Intel: the SDK of macosx-sdk
-#                                   (MacOSX10.4.sdk, with the libc++
-#                                   headers in its usr/include/c++), and fat
+#                                   (MacOSX10.4.sdk, with a copy of the
+#                                   libc++ headers in its usr/include/c++),
+#                                   and fat
 #                                   libc++, libc++abi, libunwind and the
 #                                   builtins (lib/darwin) built against it.
 #                                   Use it with macosx10.4-*.cfg. No
 #                                   closed-source file from Apple is in it.
 #                   macosx10.0      Mac OS X 10.0 and later, PowerPC: the
 #                                   SDK of macosx-sdk (MacOSX10.0.sdk) with
-#                                   libc99 in its usr/local and the libc++
-#                                   headers in its usr/include/c++, and
+#                                   libc99 in its usr/local and a copy of
+#                                   the libc++ headers in its usr/include/c++,
+#                                   and
 #                                   libc++, libc++abi, libunwind and the
 #                                   builtins built against it. Use it with
 #                                   macosx10.0.cfg. No closed-source file
@@ -120,13 +122,14 @@ export BIN LLVM_SRC SYSROOT WORK
 PATH=$BIN:$PATH
 export PATH
 
-# Move the libc++ headers from sysroot $1/include/c++ into the SDK $2 of that
+# Copy the libc++ headers from sysroot $1/include/c++ into the SDK $2 of that
 # sysroot (usr/include/c++), where clang's Darwin driver finds them with
-# -isysroot.
+# -isysroot. They also stay in $1/include/c++, because build scripts such as
+# those of mfc give that directory with -isystem.
 sdk_cxx_headers() {
   mkdir -p "$1/$2/usr/include"
   rm -rf "$1/$2/usr/include/c++"
-  mv "$1/include/c++" "$1/$2/usr/include/c++"
+  cp -R "$1/include/c++" "$1/$2/usr/include/c++"
 }
 
 case $name in

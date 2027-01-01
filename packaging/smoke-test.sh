@@ -738,6 +738,9 @@ for v in macosx10.4-ppc:macosx10.4 macosx10.4-i386:macosx10.4 macosx10.0:macosx1
     echo "== Mac OS X ($v.cfg)"
     build "$v-hello-c" "$v-hello-c.o" $CC --config=$v.cfg -O2 -c hello.c
     build "$v-except-cpp" "$v-except-cpp.o" $CXX --config=$v.cfg -O2 -c except.cpp
+    # Build scripts such as mfc's give libc++ next to the SDK with -isystem.
+    build "$v-isystem-cpp" "$v-isystem-cpp.o" $CXX --config=$v.cfg -O2 -nostdinc++ \
+      -isystem "$PKG/sysroots/$s/include/c++/v1" -c except.cpp
   else
     echo "SKIP Mac OS X $v (no sysroots/$s)"
     skip=$((skip + 1))
